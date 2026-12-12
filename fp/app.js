@@ -15,7 +15,7 @@
     ip: cari("Indeksprioritas"), t2: cari("WaktukeRSterdekat"), rasio: cari("Rasiowaktu"),
     a0: cari("SkorE2SFCAS0"), a2: cari("SkorE2SFCAS2"), da: cari("PerubahanskorE2SFCA"),
     raster: cari("Kelasprioritasraster"), rs: cari("RSUberIGD"), kap: cari("Bataskapanewon"),
-    esri: cari("PetadasarEsriLightGray"), osm: cari("PetadasarEsriJalan")
+    esri: cari("PetadasarEsriLightGray"), osm: cari("PetadasarOSM")
   };
   var YL = ["#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026"];
   var GR = ["#edf8e9", "#bae4b3", "#74c476", "#31a354", "#006d2c"];
@@ -41,8 +41,9 @@
   // ------------------------------------------------------------ kerangka DOM
   var head = document.createElement("div");
   head.id = "fp-head";
-  head.innerHTML = '<div class="logo">+</div><div class="grow"><h1>Akses Gawat Darurat Kabupaten Sleman</h1>' +
-    '<div class="sub">Bias waktu tempuh statis vs dinamis · 86 kalurahan · 41 RSU ber-IGD · indeks prioritas</div></div>' +
+  head.innerHTML = '<a class="logo" href="index.html" title="Beranda"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z" fill="#fff"/><path d="M12 6.6v6.2M8.9 9.7h6.2" stroke="#2c7480" stroke-width="2.3" stroke-linecap="round"/></svg></a><div class="grow"><h1>Akses IGD Sleman</h1>' +
+    '<div class="sub">Bias waktu tempuh statis vs dinamis · 86 kalurahan · 41 RSU ber-IGD</div></div>' +
+    '<nav class="fp-nav"><a href="index.html">← Beranda</a></nav>' +
     '<div id="fp-search"><input id="fp-q" placeholder="Cari kalurahan…" autocomplete="off"><i class="ic fas fa-search"></i><div id="fp-sug"></div></div>';
   document.body.appendChild(head);
   var side = document.createElement("div");
@@ -378,8 +379,10 @@
     var p = m.feature.properties;
     m.bindTooltip("<b>" + p.rumah_sakit + "</b><br>" + fmt(p.total_tt, 0) + " tempat tidur", { className: "fp-tip", direction: "top", offset: [0, -6] });
   });
-  // tema awal
+  // tema awal; ?tab=jam|stat|kal|info membuka tab tertentu (tautan dari Beranda)
   tampilkanTema();
   map.fitBounds(lapJam.getBounds(), { padding: [10, 10] });
+  var qTab = new URLSearchParams(location.search).get("tab");
+  if (qTab && document.getElementById("p-" + qTab)) tab(qTab);
   window.addEventListener("resize", function () { map.invalidateSize(); });
 })();
