@@ -5,7 +5,7 @@
   var fmt = function (v, d) {
     if (v === null || v === undefined || isNaN(v)) return "–";
     d = d === undefined ? 1 : d;
-    return Number(v).toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
+    return Number(v).toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
   };
   var cari = function (p) {
     var k = Object.keys(window).find(function (n) { return n.indexOf("layer_" + p) === 0; });
@@ -49,7 +49,7 @@
   var side = document.createElement("div");
   side.id = "fp-side";
   side.innerHTML = '<button id="fp-toggle">▾</button><div id="fp-tabs">' +
-    '<button data-p="tema" class="on"><i class="fas fa-layer-group"></i>Tema</button>' +
+    '<button data-p="tema" class="on"><i class="fas fa-map"></i>Tema</button>' +
     '<button data-p="jam"><i class="fas fa-clock"></i>Waktu</button>' +
     '<button data-p="kal"><i class="fas fa-map-marker-alt"></i>Kalurahan</button>' +
     '<button data-p="stat"><i class="fas fa-chart-bar"></i>Statistik</button>' +
@@ -161,6 +161,7 @@
         { sticky: true, className: "fp-tip", direction: "top", offset: [0, -6] });
       f.on("mouseover", function () { f.setStyle({ weight: 2.2, color: "#0f2742" }); f.bringToFront && f.bringToFront(); });
       f.on("mouseout", function () { gl.resetStyle ? gl.resetStyle(f) : null; if (gl === lapJam) f.setStyle(gayaJam(f.feature)); aturOpasitasSatu(f); });
+      if (f.unbindPopup) f.unbindPopup();
       f.on("click", function () { pilihKal(p.id_kal, false); });
     });
   }
@@ -208,13 +209,13 @@
     b.innerHTML = '<i class="fas fa-pause"></i>';
     timer = setInterval(function () { aturJam((jam + 1) % 24); }, 900);
   };
-  var ZW = { "Dekat (<8 km)": "#d7191c", "Tengah (8–14 km)": "#f59f00", "Jauh (>14 km)": "#1c7ed6" };
+  var ZW = { "Dekat (<8 km)": "#c8654f", "Tengah (8–14 km)": "#e0a84f", "Jauh (>14 km)": "#2c7480" };
   var JAMX = Array.from({ length: 24 }, function (_, i) { return i; });
   var cfg = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] };
   var lay0 = function (yt) {
     return { margin: { l: 40, r: 8, t: 8, b: 32 }, font: { family: "Segoe UI, Arial", size: 11 }, paper_bgcolor: "rgba(0,0,0,0)",
-      plot_bgcolor: "rgba(0,0,0,0)", xaxis: { tickvals: [0, 6, 12, 18, 23], ticktext: ["00", "06", "12", "18", "23"], gridcolor: "#eef1f5" },
-      yaxis: { title: yt, gridcolor: "#eef1f5" }, legend: { orientation: "h", y: -0.22, font: { size: 10 } }, showlegend: true };
+      plot_bgcolor: "rgba(0,0,0,0)", xaxis: { tickvals: [0, 6, 12, 18, 23], ticktext: ["00", "06", "12", "18", "23"], gridcolor: "#e6efed" },
+      yaxis: { title: yt, gridcolor: "#e6efed" }, legend: { orientation: "h", y: -0.22, font: { size: 10 } }, showlegend: true };
   };
   function grafikJam() {
     var tr = Object.keys(D.jam.zona).map(function (z) {
@@ -222,7 +223,7 @@
         hovertemplate: z + "<br>%{x}.00 → %{y:.1f} mnt<extra></extra>" };
     });
     var l = lay0("menit");
-    l.shapes = [{ type: "line", x0: jam, x1: jam, yref: "paper", y0: 0, y1: 1, line: { color: "#e8590c", width: 2, dash: "dot" } }];
+    l.shapes = [{ type: "line", x0: jam, x1: jam, yref: "paper", y0: 0, y1: 1, line: { color: "#8aa3a1", width: 1.5, dash: "dot" } }];
     l.height = 220;
     Plotly.newPlot("chJam", tr, l, cfg);
   }
@@ -237,7 +238,7 @@
     terpilih = id;
     sel.clearLayers();
     var ft = dataPoligon.features.find(function (f) { return f.properties.id_kal === id; });
-    var g = L.geoJSON(ft, { pane: "fpSel", interactive: false, style: { color: "#0f2742", weight: 3.5, fill: false } });
+    var g = L.geoJSON(ft, { pane: "fpSel", interactive: false, style: { color: "#173f47", weight: 3.5, fill: false } });
     sel.addLayer(L.geoJSON(ft, { pane: "fpSel", interactive: false, style: { color: "#ffffff", weight: 7, fill: false, opacity: .9 } }));
     sel.addLayer(g);
     if (zoom) map.fitBounds(g.getBounds(), { maxZoom: 13, padding: [40, 40] });
@@ -247,7 +248,7 @@
     pKal.innerHTML = '<div class="fp-card fp-kal"><h2>' + p.kalurahan + '</h2><div class="meta">Kapanewon ' + p.kapanewon + " · " +
       fmt(p.penduduk, 0) + " jiwa · zona " + k.z.toLowerCase() + '</div>' +
       '<span class="fp-badge" style="background:' + warnaIP(p.ip) + ';color:' + (p.ip >= 3.4 || p.ip < 1.8 ? "#fff" : "#333") + '">Prioritas #' + k.rank + " dari 86</span>" +
-      '<span class="fp-badge" style="background:#eef4fb;color:#183a5e">' + (p.pindah === 0 ? "Kelas tetap" : (p.pindah < 0 ? "Turun " + (-p.pindah) : "Naik " + p.pindah) + " kelas") + "</span>" +
+      '<span class="fp-badge" style="background:#e6f2f0;color:#1f5560">' + (p.pindah === 0 ? "Kelas tetap" : (p.pindah < 0 ? "Turun " + (-p.pindah) : "Naik " + p.pindah) + " kelas") + "</span>" +
       '<div class="fp-grid">' +
       '<div class="fp-m" style="grid-column:1/3"><span>Indeks prioritas gawat darurat (1–5)</span><b>' + fmt(p.ip, 2) + '</b>' +
       '<div class="fp-bar"><i style="width:' + ipPct + '%;background:linear-gradient(90deg,#1a9641,#ffffbf,#d7191c)"></i></div></div>' +
@@ -258,16 +259,16 @@
       "</div></div>" +
       '<div class="fp-h">Waktu ke RS terdekat sepanjang hari</div><div class="fp-card"><div class="fp-note" style="margin-bottom:4px">RS tujuan (tercepat saat jam sibuk): <b>' + k.rs + '</b></div>' +
       '<div id="chKal" class="fp-chart"></div></div>' +
-      '<div class="fp-note">Garis putus-putus: model statis S0 dan tanpa lalu lintas (FF). Popup di peta memuat atribut lengkap.</div>';
+      '<div class="fp-note">Garis putus-putus: model statis S0 dan tanpa lalu lintas (FF).</div>';
     tab("kal");
     var tr = [
-      { x: JAMX, y: k.t, name: "TomTom per jam", mode: "lines+markers", line: { color: "#e8590c", width: 2.5, shape: "spline" }, marker: { size: 4 },
+      { x: JAMX, y: k.t, name: "TomTom per jam", mode: "lines+markers", line: { color: "#2c7480", width: 2.5, shape: "spline" }, marker: { size: 4 },
         hovertemplate: "%{x}.00 → %{y:.1f} mnt<extra></extra>" },
-      { x: [0, 23], y: [k.ff, k.ff], name: "Tanpa lalu lintas", mode: "lines", line: { color: "#868e96", dash: "dot", width: 1.5 }, hoverinfo: "skip" },
-      { x: [0, 23], y: [p.t_s0, p.t_s0], name: "Statis S0", mode: "lines", line: { color: "#1c7ed6", dash: "dash", width: 1.5 }, hoverinfo: "skip" }
+      { x: [0, 23], y: [k.ff, k.ff], name: "Tanpa lalu lintas", mode: "lines", line: { color: "#8aa3a1", dash: "dot", width: 1.5 }, hoverinfo: "skip" },
+      { x: [0, 23], y: [p.t_s0, p.t_s0], name: "Statis S0", mode: "lines", line: { color: "#c8654f", dash: "dash", width: 1.5 }, hoverinfo: "skip" }
     ];
     var l = lay0("menit");
-    l.shapes = [{ type: "line", x0: jam, x1: jam, yref: "paper", y0: 0, y1: 1, line: { color: "#adb5bd", width: 1, dash: "dot" } }];
+    l.shapes = [{ type: "line", x0: jam, x1: jam, yref: "paper", y0: 0, y1: 1, line: { color: "#b9cbc8", width: 1, dash: "dot" } }];
     l.yaxis.rangemode = "tozero";
     Plotly.newPlot("chKal", tr, l, cfg);
   }
@@ -306,9 +307,9 @@
   var statDigambar = false;
   function grafikStat() {
     if (statDigambar) return; statDigambar = true;
-    var S = D.stat, W = { S0: "#a5d8ff", FF: "#4dabf7", S1: "#1c7ed6", S2: "#0f2742" };
+    var S = D.stat, W = { S0: "#c7e2de", FF: "#8cc0bf", S1: "#4a9a9f", S2: "#1f5560" };
     var N = { S0: "S0 statis", FF: "Tanpa lalu lintas", S1: "S1 jam sepi", S2: "S2 jam sibuk" };
-    var base = function (yt) { var l = lay0(yt); l.xaxis = { gridcolor: "#eef1f5" }; return l; };
+    var base = function (yt) { var l = lay0(yt); l.xaxis = { gridcolor: "#e6efed" }; return l; };
     var l1 = base("menit"); l1.barmode = "group";
     Plotly.newPlot("g1", ["S0", "FF", "S1", "S2"].map(function (s) {
       return { type: "bar", name: N[s], x: S.Z, y: S.zona[s], marker: { color: W[s] }, hovertemplate: "%{x}<br>" + N[s] + ": %{y} mnt<extra></extra>" };
@@ -316,19 +317,21 @@
     var l2 = base("%"); l2.showlegend = false; l2.margin.t = 22;
     var mn = Math.min.apply(null, S.zona_dA), mx = Math.max.apply(null, S.zona_dA);
     l2.yaxis.range = [Math.min(0, mn) * 1.3 - 2, Math.max(0, mx) * 1.3 + 6];
-    Plotly.newPlot("g2", [{ type: "bar", x: S.Z, y: S.zona_dA, marker: { color: S.zona_dA.map(function (v) { return v < 0 ? "#e03131" : "#1c7ed6"; }) },
+    Plotly.newPlot("g2", [{ type: "bar", x: S.Z, y: S.zona_dA, marker: { color: S.zona_dA.map(function (v) { return v < 0 ? "#c8654f" : "#4a9a9f"; }) },
       text: S.zona_dA.map(function (v) { return (v > 0 ? "+" : "") + fmt(v, 1) + "%"; }), textposition: "outside", cliponaxis: false,
       hovertemplate: "%{x}: %{y}%<extra></extra>" }], l2, cfg);
-    var l3 = base("rasio S2/S0"); l3.xaxis = { type: "log", title: "jiwa/km² (log)", gridcolor: "#eef1f5" };
+    var l3 = base("rasio S2/S0"); l3.xaxis = { type: "log", title: { text: "kepadatan (jiwa/km², skala log)", standoff: 6 }, gridcolor: "#e6efed",
+      tickvals: [300, 1000, 3000, 10000], ticktext: ["300", "1.000", "3.000", "10.000"] };
+    l3.margin.b = 78; l3.legend.y = -0.36;
     Plotly.newPlot("g3", Object.keys(S.sc).map(function (z) {
       return { type: "scatter", mode: "markers", name: z, x: S.sc[z].x, y: S.sc[z].y, text: S.sc[z].t, customdata: S.sc[z].id,
         marker: { color: ZW[z], size: 8, line: { color: "#fff", width: 1 } }, hovertemplate: "<b>%{text}</b><br>%{x:,.0f} jiwa/km²<br>rasio %{y:.2f}<extra></extra>" };
     }), l3, cfg);
     document.getElementById("g3").on("plotly_click", function (e) { pilihKal(e.points[0].customdata, true); });
     var t = S.top.slice().reverse();
-    var l5 = base(""); l5.margin = { l: 92, r: 30, t: 8, b: 30 }; l5.showlegend = false; l5.xaxis.range = [0, 4.4];
+    var l5 = base(""); l5.margin = { l: 104, r: 34, t: 8, b: 30 }; l5.yaxis.ticksuffix = "  "; l5.showlegend = false; l5.xaxis.range = [0, 4.4];
     Plotly.newPlot("g5", [{ type: "bar", orientation: "h", y: t.map(function (r) { return r[0]; }), x: t.map(function (r) { return r[1]; }),
-      customdata: t.map(function (r) { return r[2]; }), marker: { color: t.map(function (r) { return warnaIP(r[1]); }), line: { color: "#999", width: .5 } },
+      customdata: t.map(function (r) { return r[2]; }), marker: { color: t.map(function (r) { return warnaIP(r[1]); }), line: { color: "rgba(0,0,0,.18)", width: .5 } },
       text: t.map(function (r) { return fmt(r[1], 2); }), textposition: "outside", hovertemplate: "%{y}: %{x:.2f}<extra></extra>" }], l5, cfg);
     document.getElementById("g5").on("plotly_click", function (e) { pilihKal(e.points[0].customdata, true); });
   }
@@ -345,7 +348,7 @@
     "RS SIRS Kemenkes; DEM Copernicus GLO-30; TomTom Routing API. Proyeksi WGS 84 / UTM 49S.</p>" +
     "<p><b>Catatan.</b> Waktu tempuh dinamis adalah prediksi pola lalu lintas hari kerja, bukan kejadian nyata. " +
     "Hasil agregat per kalurahan dan tidak dimaksudkan sebagai dasar tunggal keputusan menutup atau memindahkan fasilitas.</p>" +
-    '<p style="color:#5d6b7a;margin:0">Laila Fatmawati · Magister Teknik Geomatika UGM · Final Project SIG 2026<br>Dibuat dengan QGIS + qgis2web (Leaflet) + Plotly.</p></div>';
+    '<p style="color:#587472;margin:0">Laila Fatmawati · Magister Teknik Geomatika UGM · Final Project SIG 2026<br>Dibuat dengan QGIS + qgis2web (Leaflet) + Plotly.</p></div>';
 
   // ------------------------------------------------------------ tab & status
   function tab(nama) {
@@ -379,9 +382,11 @@
     var p = m.feature.properties;
     m.bindTooltip("<b>" + p.rumah_sakit + "</b><br>" + fmt(p.total_tt, 0) + " tempat tidur", { className: "fp-tip", direction: "top", offset: [0, -6] });
   });
+  document.title = "Peta · Akses IGD Sleman";
   // tema awal; ?tab=jam|stat|kal|info membuka tab tertentu (tautan dari Beranda)
   tampilkanTema();
-  map.fitBounds(lapJam.getBounds(), { padding: [10, 10] });
+  map.options.zoomSnap = 0.25;          // Sleman mengisi layar lebih pas (terutama di ponsel)
+  map.fitBounds(lapJam.getBounds(), { paddingTopLeft: [12, 12], paddingBottomRight: window.innerWidth <= 800 ? [12, 72] : [200, 12] });  // ruang untuk legenda
   var qTab = new URLSearchParams(location.search).get("tab");
   if (qTab && document.getElementById("p-" + qTab)) tab(qTab);
   window.addEventListener("resize", function () { map.invalidateSize(); });
