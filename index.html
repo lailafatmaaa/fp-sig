@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <link rel="stylesheet" href="./custom_code/custom.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>Akses RS ber-IGD Sleman: bias waktu tempuh & prioritas</title>
+            <link rel="stylesheet" href="fp/app.css">
+        <meta name="description" content="Peta web final project SIG: bias waktu tempuh dan prioritas layanan gawat darurat Kabupaten Sleman">
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet-svg-shape-markers.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/PerubahanskorE2SFCAS0S2_3.js"></script>
+        <script src="data/SkorE2SFCAS2jamsibukTT1000jiwa_4.js"></script>
+        <script src="data/SkorE2SFCAS0statisTT1000jiwa_5.js"></script>
+        <script src="data/RasiowaktutempuhS2S0_6.js"></script>
+        <script src="data/WaktukeRSterdekatS2menit_7.js"></script>
+        <script src="data/Indeksprioritasperkalurahan15_8.js"></script>
+        <script src="data/Bataskapanewon_9.js"></script>
+        <script src="data/RSUberIGD41_10.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:18, minZoom:9
+        }).fitBounds([[-7.870446368411252,110.14617305856432],[-7.521666863882959,110.61593096821622]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        // If already loaded (cache), update immediately
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function() {
+                                popup.update();
+                            });
+                            img.addEventListener('error', function() {
+                                popup.update();
+                            });
+                        }
+                    }
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'topleft'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>Akses RS ber-IGD Sleman: bias waktu tempuh & prioritas</h2>';
+        };
+        title.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_PetadasarEsriLightGray_0');
+        map.getPane('pane_PetadasarEsriLightGray_0').style.zIndex = 400;
+        var layer_PetadasarEsriLightGray_0 = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            pane: 'pane_PetadasarEsriLightGray_0',
+            opacity: 1.0,
+            attribution: '<a href="https://www.esri.com">Tiles &copy; Esri</a>',
+            minZoom: 9,
+            maxZoom: 18,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_PetadasarEsriLightGray_0;
+        map.addLayer(layer_PetadasarEsriLightGray_0);
+        map.createPane('pane_PetadasarEsriJalan_1');
+        map.getPane('pane_PetadasarEsriJalan_1').style.zIndex = 401;
+        var layer_PetadasarEsriJalan_1 = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            pane: 'pane_PetadasarEsriJalan_1',
+            opacity: 1.0,
+            attribution: '<a href="https://www.esri.com">Tiles &copy; Esri</a>',
+            minZoom: 9,
+            maxZoom: 18,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_PetadasarEsriJalan_1;
+        map.createPane('pane_Kelasprioritasraster100m_2');
+        map.getPane('pane_Kelasprioritasraster100m_2').style.zIndex = 402;
+        var img_Kelasprioritasraster100m_2 = 'data/Kelasprioritasraster100m_2.png';
+        var img_bounds_Kelasprioritasraster100m_2 = [[-7.83695571363266,110.21539099799408],[-7.540702247271159,110.5476794741336]];
+        var layer_Kelasprioritasraster100m_2 = new L.imageOverlay(img_Kelasprioritasraster100m_2,
+                                              img_bounds_Kelasprioritasraster100m_2,
+                                              {pane: 'pane_Kelasprioritasraster100m_2'});
+        bounds_group.addLayer(layer_Kelasprioritasraster100m_2);
+        function pop_PerubahanskorE2SFCAS0S2_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kalurahan</th>\
+                        <td>' + (feature.properties['kalurahan'] !== null ? autolinker.link(String(feature.properties['kalurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kapanewon</th>\
+                        <td>' + (feature.properties['kapanewon'] !== null ? autolinker.link(String(feature.properties['kapanewon']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Penduduk (jiwa)</th>\
+                        <td>' + (feature.properties['penduduk'] !== null ? autolinker.link(String(feature.properties['penduduk']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S0 statis (menit)</th>\
+                        <td>' + (feature.properties['t_s0'] !== null ? autolinker.link(String(feature.properties['t_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S2 jam sibuk (menit)</th>\
+                        <td>' + (feature.properties['t_s2'] !== null ? autolinker.link(String(feature.properties['t_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Rasio waktu S2/S0</th>\
+                        <td>' + (feature.properties['rasio'] !== null ? autolinker.link(String(feature.properties['rasio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S0 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s0'] !== null ? autolinker.link(String(feature.properties['a_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S2 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s2'] !== null ? autolinker.link(String(feature.properties['a_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perubahan skor S0→S2 (%)</th>\
+                        <td>' + (feature.properties['da_pct'] !== null ? autolinker.link(String(feature.properties['da_pct']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perpindahan kelas kuintil</th>\
+                        <td>' + (feature.properties['pindah'] !== null ? autolinker.link(String(feature.properties['pindah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Indeks prioritas gawat darurat (1–5)</th>\
+                        <td>' + (feature.properties['ip'] !== null ? autolinker.link(String(feature.properties['ip']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PerubahanskorE2SFCAS0S2_3_0(feature) {
+            if (feature.properties['da_pct'] >= -100.000000 && feature.properties['da_pct'] <= -40.000000 ) {
+                return {
+                pane: 'pane_PerubahanskorE2SFCAS0S2_3',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(178,24,43,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['da_pct'] >= -40.000000 && feature.properties['da_pct'] <= -15.000000 ) {
+                return {
+                pane: 'pane_PerubahanskorE2SFCAS0S2_3',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(239,138,98,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['da_pct'] >= -15.000000 && feature.properties['da_pct'] <= -5.000000 ) {
+                return {
+                pane: 'pane_PerubahanskorE2SFCAS0S2_3',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,219,199,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['da_pct'] >= -5.000000 && feature.properties['da_pct'] <= 5.000000 ) {
+                return {
+                pane: 'pane_PerubahanskorE2SFCAS0S2_3',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(242,242,242,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['da_pct'] >= 5.000000 && feature.properties['da_pct'] <= 50.000000 ) {
+                return {
+                pane: 'pane_PerubahanskorE2SFCAS0S2_3',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(103,169,207,0.8)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_PerubahanskorE2SFCAS0S2_3');
+        map.getPane('pane_PerubahanskorE2SFCAS0S2_3').style.zIndex = 403;
+        map.getPane('pane_PerubahanskorE2SFCAS0S2_3').style['mix-blend-mode'] = 'normal';
+        var layer_PerubahanskorE2SFCAS0S2_3 = new L.geoJson(json_PerubahanskorE2SFCAS0S2_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PerubahanskorE2SFCAS0S2_3',
+            layerName: 'layer_PerubahanskorE2SFCAS0S2_3',
+            pane: 'pane_PerubahanskorE2SFCAS0S2_3',
+            onEachFeature: pop_PerubahanskorE2SFCAS0S2_3,
+            style: style_PerubahanskorE2SFCAS0S2_3_0,
+        });
+        bounds_group.addLayer(layer_PerubahanskorE2SFCAS0S2_3);
+        function pop_SkorE2SFCAS2jamsibukTT1000jiwa_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kalurahan</th>\
+                        <td>' + (feature.properties['kalurahan'] !== null ? autolinker.link(String(feature.properties['kalurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kapanewon</th>\
+                        <td>' + (feature.properties['kapanewon'] !== null ? autolinker.link(String(feature.properties['kapanewon']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Penduduk (jiwa)</th>\
+                        <td>' + (feature.properties['penduduk'] !== null ? autolinker.link(String(feature.properties['penduduk']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S0 statis (menit)</th>\
+                        <td>' + (feature.properties['t_s0'] !== null ? autolinker.link(String(feature.properties['t_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S2 jam sibuk (menit)</th>\
+                        <td>' + (feature.properties['t_s2'] !== null ? autolinker.link(String(feature.properties['t_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Rasio waktu S2/S0</th>\
+                        <td>' + (feature.properties['rasio'] !== null ? autolinker.link(String(feature.properties['rasio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S0 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s0'] !== null ? autolinker.link(String(feature.properties['a_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S2 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s2'] !== null ? autolinker.link(String(feature.properties['a_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perubahan skor S0→S2 (%)</th>\
+                        <td>' + (feature.properties['da_pct'] !== null ? autolinker.link(String(feature.properties['da_pct']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perpindahan kelas kuintil</th>\
+                        <td>' + (feature.properties['pindah'] !== null ? autolinker.link(String(feature.properties['pindah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Indeks prioritas gawat darurat (1–5)</th>\
+                        <td>' + (feature.properties['ip'] !== null ? autolinker.link(String(feature.properties['ip']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SkorE2SFCAS2jamsibukTT1000jiwa_4_0(feature) {
+            if (feature.properties['a_s2'] >= 0.000000 && feature.properties['a_s2'] <= 1.470000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS2jamsibukTT1000jiwa_4',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(237,248,233,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['a_s2'] >= 1.470000 && feature.properties['a_s2'] <= 2.290000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS2jamsibukTT1000jiwa_4',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(186,228,179,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['a_s2'] >= 2.290000 && feature.properties['a_s2'] <= 2.770000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS2jamsibukTT1000jiwa_4',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(116,196,118,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['a_s2'] >= 2.770000 && feature.properties['a_s2'] <= 4.270000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS2jamsibukTT1000jiwa_4',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(49,163,84,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['a_s2'] >= 4.270000 && feature.properties['a_s2'] <= 100.000000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS2jamsibukTT1000jiwa_4',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,109,44,0.8)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SkorE2SFCAS2jamsibukTT1000jiwa_4');
+        map.getPane('pane_SkorE2SFCAS2jamsibukTT1000jiwa_4').style.zIndex = 404;
+        map.getPane('pane_SkorE2SFCAS2jamsibukTT1000jiwa_4').style['mix-blend-mode'] = 'normal';
+        var layer_SkorE2SFCAS2jamsibukTT1000jiwa_4 = new L.geoJson(json_SkorE2SFCAS2jamsibukTT1000jiwa_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SkorE2SFCAS2jamsibukTT1000jiwa_4',
+            layerName: 'layer_SkorE2SFCAS2jamsibukTT1000jiwa_4',
+            pane: 'pane_SkorE2SFCAS2jamsibukTT1000jiwa_4',
+            onEachFeature: pop_SkorE2SFCAS2jamsibukTT1000jiwa_4,
+            style: style_SkorE2SFCAS2jamsibukTT1000jiwa_4_0,
+        });
+        bounds_group.addLayer(layer_SkorE2SFCAS2jamsibukTT1000jiwa_4);
+        function pop_SkorE2SFCAS0statisTT1000jiwa_5(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kalurahan</th>\
+                        <td>' + (feature.properties['kalurahan'] !== null ? autolinker.link(String(feature.properties['kalurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kapanewon</th>\
+                        <td>' + (feature.properties['kapanewon'] !== null ? autolinker.link(String(feature.properties['kapanewon']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Penduduk (jiwa)</th>\
+                        <td>' + (feature.properties['penduduk'] !== null ? autolinker.link(String(feature.properties['penduduk']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S0 statis (menit)</th>\
+                        <td>' + (feature.properties['t_s0'] !== null ? autolinker.link(String(feature.properties['t_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S2 jam sibuk (menit)</th>\
+                        <td>' + (feature.properties['t_s2'] !== null ? autolinker.link(String(feature.properties['t_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Rasio waktu S2/S0</th>\
+                        <td>' + (feature.properties['rasio'] !== null ? autolinker.link(String(feature.properties['rasio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S0 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s0'] !== null ? autolinker.link(String(feature.properties['a_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S2 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s2'] !== null ? autolinker.link(String(feature.properties['a_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perubahan skor S0→S2 (%)</th>\
+                        <td>' + (feature.properties['da_pct'] !== null ? autolinker.link(String(feature.properties['da_pct']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perpindahan kelas kuintil</th>\
+                        <td>' + (feature.properties['pindah'] !== null ? autolinker.link(String(feature.properties['pindah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Indeks prioritas gawat darurat (1–5)</th>\
+                        <td>' + (feature.properties['ip'] !== null ? autolinker.link(String(feature.properties['ip']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SkorE2SFCAS0statisTT1000jiwa_5_0(feature) {
+            if (feature.properties['a_s0'] >= 0.000000 && feature.properties['a_s0'] <= 1.470000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS0statisTT1000jiwa_5',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(237,248,233,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['a_s0'] >= 1.470000 && feature.properties['a_s0'] <= 2.290000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS0statisTT1000jiwa_5',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(186,228,179,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['a_s0'] >= 2.290000 && feature.properties['a_s0'] <= 2.770000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS0statisTT1000jiwa_5',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(116,196,118,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['a_s0'] >= 2.770000 && feature.properties['a_s0'] <= 4.270000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS0statisTT1000jiwa_5',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(49,163,84,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['a_s0'] >= 4.270000 && feature.properties['a_s0'] <= 100.000000 ) {
+                return {
+                pane: 'pane_SkorE2SFCAS0statisTT1000jiwa_5',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,109,44,0.8)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SkorE2SFCAS0statisTT1000jiwa_5');
+        map.getPane('pane_SkorE2SFCAS0statisTT1000jiwa_5').style.zIndex = 405;
+        map.getPane('pane_SkorE2SFCAS0statisTT1000jiwa_5').style['mix-blend-mode'] = 'normal';
+        var layer_SkorE2SFCAS0statisTT1000jiwa_5 = new L.geoJson(json_SkorE2SFCAS0statisTT1000jiwa_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SkorE2SFCAS0statisTT1000jiwa_5',
+            layerName: 'layer_SkorE2SFCAS0statisTT1000jiwa_5',
+            pane: 'pane_SkorE2SFCAS0statisTT1000jiwa_5',
+            onEachFeature: pop_SkorE2SFCAS0statisTT1000jiwa_5,
+            style: style_SkorE2SFCAS0statisTT1000jiwa_5_0,
+        });
+        bounds_group.addLayer(layer_SkorE2SFCAS0statisTT1000jiwa_5);
+        function pop_RasiowaktutempuhS2S0_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kalurahan</th>\
+                        <td>' + (feature.properties['kalurahan'] !== null ? autolinker.link(String(feature.properties['kalurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kapanewon</th>\
+                        <td>' + (feature.properties['kapanewon'] !== null ? autolinker.link(String(feature.properties['kapanewon']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Penduduk (jiwa)</th>\
+                        <td>' + (feature.properties['penduduk'] !== null ? autolinker.link(String(feature.properties['penduduk']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S0 statis (menit)</th>\
+                        <td>' + (feature.properties['t_s0'] !== null ? autolinker.link(String(feature.properties['t_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S2 jam sibuk (menit)</th>\
+                        <td>' + (feature.properties['t_s2'] !== null ? autolinker.link(String(feature.properties['t_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Rasio waktu S2/S0</th>\
+                        <td>' + (feature.properties['rasio'] !== null ? autolinker.link(String(feature.properties['rasio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S0 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s0'] !== null ? autolinker.link(String(feature.properties['a_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S2 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s2'] !== null ? autolinker.link(String(feature.properties['a_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perubahan skor S0→S2 (%)</th>\
+                        <td>' + (feature.properties['da_pct'] !== null ? autolinker.link(String(feature.properties['da_pct']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perpindahan kelas kuintil</th>\
+                        <td>' + (feature.properties['pindah'] !== null ? autolinker.link(String(feature.properties['pindah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Indeks prioritas gawat darurat (1–5)</th>\
+                        <td>' + (feature.properties['ip'] !== null ? autolinker.link(String(feature.properties['ip']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RasiowaktutempuhS2S0_6_0(feature) {
+            if (feature.properties['rasio'] >= 0.000000 && feature.properties['rasio'] <= 1.750000 ) {
+                return {
+                pane: 'pane_RasiowaktutempuhS2S0_6',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(242,240,247,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['rasio'] >= 1.750000 && feature.properties['rasio'] <= 2.000000 ) {
+                return {
+                pane: 'pane_RasiowaktutempuhS2S0_6',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(203,201,226,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['rasio'] >= 2.000000 && feature.properties['rasio'] <= 2.250000 ) {
+                return {
+                pane: 'pane_RasiowaktutempuhS2S0_6',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(158,154,200,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['rasio'] >= 2.250000 && feature.properties['rasio'] <= 2.500000 ) {
+                return {
+                pane: 'pane_RasiowaktutempuhS2S0_6',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(117,107,177,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['rasio'] >= 2.500000 && feature.properties['rasio'] <= 10.000000 ) {
+                return {
+                pane: 'pane_RasiowaktutempuhS2S0_6',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(84,39,143,0.8)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_RasiowaktutempuhS2S0_6');
+        map.getPane('pane_RasiowaktutempuhS2S0_6').style.zIndex = 406;
+        map.getPane('pane_RasiowaktutempuhS2S0_6').style['mix-blend-mode'] = 'normal';
+        var layer_RasiowaktutempuhS2S0_6 = new L.geoJson(json_RasiowaktutempuhS2S0_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RasiowaktutempuhS2S0_6',
+            layerName: 'layer_RasiowaktutempuhS2S0_6',
+            pane: 'pane_RasiowaktutempuhS2S0_6',
+            onEachFeature: pop_RasiowaktutempuhS2S0_6,
+            style: style_RasiowaktutempuhS2S0_6_0,
+        });
+        bounds_group.addLayer(layer_RasiowaktutempuhS2S0_6);
+        function pop_WaktukeRSterdekatS2menit_7(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kalurahan</th>\
+                        <td>' + (feature.properties['kalurahan'] !== null ? autolinker.link(String(feature.properties['kalurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kapanewon</th>\
+                        <td>' + (feature.properties['kapanewon'] !== null ? autolinker.link(String(feature.properties['kapanewon']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Penduduk (jiwa)</th>\
+                        <td>' + (feature.properties['penduduk'] !== null ? autolinker.link(String(feature.properties['penduduk']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S0 statis (menit)</th>\
+                        <td>' + (feature.properties['t_s0'] !== null ? autolinker.link(String(feature.properties['t_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S2 jam sibuk (menit)</th>\
+                        <td>' + (feature.properties['t_s2'] !== null ? autolinker.link(String(feature.properties['t_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Rasio waktu S2/S0</th>\
+                        <td>' + (feature.properties['rasio'] !== null ? autolinker.link(String(feature.properties['rasio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S0 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s0'] !== null ? autolinker.link(String(feature.properties['a_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S2 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s2'] !== null ? autolinker.link(String(feature.properties['a_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perubahan skor S0→S2 (%)</th>\
+                        <td>' + (feature.properties['da_pct'] !== null ? autolinker.link(String(feature.properties['da_pct']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perpindahan kelas kuintil</th>\
+                        <td>' + (feature.properties['pindah'] !== null ? autolinker.link(String(feature.properties['pindah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Indeks prioritas gawat darurat (1–5)</th>\
+                        <td>' + (feature.properties['ip'] !== null ? autolinker.link(String(feature.properties['ip']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_WaktukeRSterdekatS2menit_7_0(feature) {
+            if (feature.properties['t_s2'] >= 0.000000 && feature.properties['t_s2'] <= 5.000000 ) {
+                return {
+                pane: 'pane_WaktukeRSterdekatS2menit_7',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,178,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['t_s2'] >= 5.000000 && feature.properties['t_s2'] <= 10.000000 ) {
+                return {
+                pane: 'pane_WaktukeRSterdekatS2menit_7',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,204,92,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['t_s2'] >= 10.000000 && feature.properties['t_s2'] <= 15.000000 ) {
+                return {
+                pane: 'pane_WaktukeRSterdekatS2menit_7',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,141,60,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['t_s2'] >= 15.000000 && feature.properties['t_s2'] <= 20.000000 ) {
+                return {
+                pane: 'pane_WaktukeRSterdekatS2menit_7',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(240,59,32,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['t_s2'] >= 20.000000 && feature.properties['t_s2'] <= 60.000000 ) {
+                return {
+                pane: 'pane_WaktukeRSterdekatS2menit_7',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(189,0,38,0.8)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_WaktukeRSterdekatS2menit_7');
+        map.getPane('pane_WaktukeRSterdekatS2menit_7').style.zIndex = 407;
+        map.getPane('pane_WaktukeRSterdekatS2menit_7').style['mix-blend-mode'] = 'normal';
+        var layer_WaktukeRSterdekatS2menit_7 = new L.geoJson(json_WaktukeRSterdekatS2menit_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_WaktukeRSterdekatS2menit_7',
+            layerName: 'layer_WaktukeRSterdekatS2menit_7',
+            pane: 'pane_WaktukeRSterdekatS2menit_7',
+            onEachFeature: pop_WaktukeRSterdekatS2menit_7,
+            style: style_WaktukeRSterdekatS2menit_7_0,
+        });
+        bounds_group.addLayer(layer_WaktukeRSterdekatS2menit_7);
+        function pop_Indeksprioritasperkalurahan15_8(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kalurahan</th>\
+                        <td>' + (feature.properties['kalurahan'] !== null ? autolinker.link(String(feature.properties['kalurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kapanewon</th>\
+                        <td>' + (feature.properties['kapanewon'] !== null ? autolinker.link(String(feature.properties['kapanewon']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Penduduk (jiwa)</th>\
+                        <td>' + (feature.properties['penduduk'] !== null ? autolinker.link(String(feature.properties['penduduk']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S0 statis (menit)</th>\
+                        <td>' + (feature.properties['t_s0'] !== null ? autolinker.link(String(feature.properties['t_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Waktu ke RS terdekat, S2 jam sibuk (menit)</th>\
+                        <td>' + (feature.properties['t_s2'] !== null ? autolinker.link(String(feature.properties['t_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Rasio waktu S2/S0</th>\
+                        <td>' + (feature.properties['rasio'] !== null ? autolinker.link(String(feature.properties['rasio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S0 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s0'] !== null ? autolinker.link(String(feature.properties['a_s0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Skor E2SFCA S2 (TT/1.000 jiwa)</th>\
+                        <td>' + (feature.properties['a_s2'] !== null ? autolinker.link(String(feature.properties['a_s2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perubahan skor S0→S2 (%)</th>\
+                        <td>' + (feature.properties['da_pct'] !== null ? autolinker.link(String(feature.properties['da_pct']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perpindahan kelas kuintil</th>\
+                        <td>' + (feature.properties['pindah'] !== null ? autolinker.link(String(feature.properties['pindah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Indeks prioritas gawat darurat (1–5)</th>\
+                        <td>' + (feature.properties['ip'] !== null ? autolinker.link(String(feature.properties['ip']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Indeksprioritasperkalurahan15_8_0(feature) {
+            if (feature.properties['ip'] >= 0.000000 && feature.properties['ip'] <= 1.800000 ) {
+                return {
+                pane: 'pane_Indeksprioritasperkalurahan15_8',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(26,150,65,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['ip'] >= 1.800000 && feature.properties['ip'] <= 2.600000 ) {
+                return {
+                pane: 'pane_Indeksprioritasperkalurahan15_8',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(166,217,106,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['ip'] >= 2.600000 && feature.properties['ip'] <= 3.400000 ) {
+                return {
+                pane: 'pane_Indeksprioritasperkalurahan15_8',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,191,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['ip'] >= 3.400000 && feature.properties['ip'] <= 4.200000 ) {
+                return {
+                pane: 'pane_Indeksprioritasperkalurahan15_8',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,174,97,0.8)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['ip'] >= 4.200000 && feature.properties['ip'] <= 5.100000 ) {
+                return {
+                pane: 'pane_Indeksprioritasperkalurahan15_8',
+                opacity: 1,
+                color: 'rgba(138,138,138,0.8)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,25,28,0.8)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_Indeksprioritasperkalurahan15_8');
+        map.getPane('pane_Indeksprioritasperkalurahan15_8').style.zIndex = 408;
+        map.getPane('pane_Indeksprioritasperkalurahan15_8').style['mix-blend-mode'] = 'normal';
+        var layer_Indeksprioritasperkalurahan15_8 = new L.geoJson(json_Indeksprioritasperkalurahan15_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Indeksprioritasperkalurahan15_8',
+            layerName: 'layer_Indeksprioritasperkalurahan15_8',
+            pane: 'pane_Indeksprioritasperkalurahan15_8',
+            onEachFeature: pop_Indeksprioritasperkalurahan15_8,
+            style: style_Indeksprioritasperkalurahan15_8_0,
+        });
+        bounds_group.addLayer(layer_Indeksprioritasperkalurahan15_8);
+        map.addLayer(layer_Indeksprioritasperkalurahan15_8);
+        function pop_Bataskapanewon_9(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">kapanewon</th>\
+                        <td>' + (feature.properties['kapanewon'] !== null ? autolinker.link(String(feature.properties['kapanewon']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Bataskapanewon_9_0() {
+            return {
+                pane: 'pane_Bataskapanewon_9',
+                opacity: 1,
+                color: 'rgba(51,51,51,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_Bataskapanewon_9');
+        map.getPane('pane_Bataskapanewon_9').style.zIndex = 409;
+        map.getPane('pane_Bataskapanewon_9').style['mix-blend-mode'] = 'normal';
+        var layer_Bataskapanewon_9 = new L.geoJson(json_Bataskapanewon_9, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_Bataskapanewon_9',
+            layerName: 'layer_Bataskapanewon_9',
+            pane: 'pane_Bataskapanewon_9',
+            onEachFeature: pop_Bataskapanewon_9,
+            style: style_Bataskapanewon_9_0,
+        });
+        bounds_group.addLayer(layer_Bataskapanewon_9);
+        map.addLayer(layer_Bataskapanewon_9);
+        function pop_RSUberIGD41_10(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Rumah sakit</th>\
+                        <td>' + (feature.properties['rumah_sakit'] !== null ? autolinker.link(String(feature.properties['rumah_sakit']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kabupaten/kota</th>\
+                        <td>' + (feature.properties['kab_kota'] !== null ? autolinker.link(String(feature.properties['kab_kota']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kelas RS</th>\
+                        <td>' + (feature.properties['kelas'] !== null ? autolinker.link(String(feature.properties['kelas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jumlah tempat tidur</th>\
+                        <td>' + (feature.properties['total_tt'] !== null ? autolinker.link(String(feature.properties['total_tt']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RSUberIGD41_10_0(feature) {
+            switch(String(feature.properties['wilayah'])) {
+                case 'Sleman':
+                    return {
+                pane: 'pane_RSUberIGD41_10',
+                shape: 'square',
+                radius: 6.0,
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(192,38,45,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Buffer':
+                    return {
+                pane: 'pane_RSUberIGD41_10',
+                shape: 'square',
+                radius: 6.0,
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(33,102,172,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_RSUberIGD41_10');
+        map.getPane('pane_RSUberIGD41_10').style.zIndex = 410;
+        map.getPane('pane_RSUberIGD41_10').style['mix-blend-mode'] = 'normal';
+        var layer_RSUberIGD41_10 = new L.geoJson(json_RSUberIGD41_10, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RSUberIGD41_10',
+            layerName: 'layer_RSUberIGD41_10',
+            pane: 'pane_RSUberIGD41_10',
+            onEachFeature: pop_RSUberIGD41_10,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.shapeMarker(latlng, style_RSUberIGD41_10_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_RSUberIGD41_10);
+        map.addLayer(layer_RSUberIGD41_10);
+        var overlaysTree = [
+            {label: 'RSU ber-IGD (41)<br /><table><tr><td style="text-align: center;"><img src="legend/RSUberIGD41_10_RSUdiKabSleman0.png" /></td><td>RSU di Kab. Sleman</td></tr><tr><td style="text-align: center;"><img src="legend/RSUberIGD41_10_RSUdalambuffer5km1.png" /></td><td>RSU dalam buffer 5 km</td></tr></table>', layer: layer_RSUberIGD41_10},
+            {label: '<img src="legend/Bataskapanewon_9.png" /> Batas kapanewon', layer: layer_Bataskapanewon_9},
+            {label: 'Indeks prioritas per kalurahan (1–5)<br /><table><tr><td style="text-align: center;"><img src="legend/Indeksprioritasperkalurahan15_8_1018sangatrendah0.png" /></td><td>1,0–1,8 sangat rendah</td></tr><tr><td style="text-align: center;"><img src="legend/Indeksprioritasperkalurahan15_8_1826rendah1.png" /></td><td>1,8–2,6 rendah</td></tr><tr><td style="text-align: center;"><img src="legend/Indeksprioritasperkalurahan15_8_2634sedang2.png" /></td><td>2,6–3,4 sedang</td></tr><tr><td style="text-align: center;"><img src="legend/Indeksprioritasperkalurahan15_8_3442tinggi3.png" /></td><td>3,4–4,2 tinggi</td></tr><tr><td style="text-align: center;"><img src="legend/Indeksprioritasperkalurahan15_8_4250sangattinggi4.png" /></td><td>4,2–5,0 sangat tinggi</td></tr></table>', layer: layer_Indeksprioritasperkalurahan15_8},
+            {label: 'Waktu ke RS terdekat S2 (menit)<br /><table><tr><td style="text-align: center;"><img src="legend/WaktukeRSterdekatS2menit_7_050.png" /></td><td>0–5</td></tr><tr><td style="text-align: center;"><img src="legend/WaktukeRSterdekatS2menit_7_5101.png" /></td><td>5–10</td></tr><tr><td style="text-align: center;"><img src="legend/WaktukeRSterdekatS2menit_7_10152.png" /></td><td>10–15</td></tr><tr><td style="text-align: center;"><img src="legend/WaktukeRSterdekatS2menit_7_15203.png" /></td><td>15–20</td></tr><tr><td style="text-align: center;"><img src="legend/WaktukeRSterdekatS2menit_7_204.png" /></td><td>> 20</td></tr></table>', layer: layer_WaktukeRSterdekatS2menit_7},
+            {label: 'Rasio waktu tempuh S2/S0<br /><table><tr><td style="text-align: center;"><img src="legend/RasiowaktutempuhS2S0_6_1750.png" /></td><td>≤ 1,75</td></tr><tr><td style="text-align: center;"><img src="legend/RasiowaktutempuhS2S0_6_1752001.png" /></td><td>1,75–2,00</td></tr><tr><td style="text-align: center;"><img src="legend/RasiowaktutempuhS2S0_6_2002252.png" /></td><td>2,00–2,25</td></tr><tr><td style="text-align: center;"><img src="legend/RasiowaktutempuhS2S0_6_2252503.png" /></td><td>2,25–2,50</td></tr><tr><td style="text-align: center;"><img src="legend/RasiowaktutempuhS2S0_6_2504.png" /></td><td>> 2,50</td></tr></table>', layer: layer_RasiowaktutempuhS2S0_6},
+            {label: 'Skor E2SFCA S0 statis (TT/1.000 jiwa)<br /><table><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS0statisTT1000jiwa_5_1470.png" /></td><td>< 1,47</td></tr><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS0statisTT1000jiwa_5_1472291.png" /></td><td>1,47–2,29</td></tr><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS0statisTT1000jiwa_5_2292772.png" /></td><td>2,29–2,77</td></tr><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS0statisTT1000jiwa_5_2774273.png" /></td><td>2,77–4,27</td></tr><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS0statisTT1000jiwa_5_4274.png" /></td><td>> 4,27</td></tr></table>', layer: layer_SkorE2SFCAS0statisTT1000jiwa_5},
+            {label: 'Skor E2SFCA S2 jam sibuk (TT/1.000 jiwa)<br /><table><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS2jamsibukTT1000jiwa_4_1470.png" /></td><td>< 1,47</td></tr><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS2jamsibukTT1000jiwa_4_1472291.png" /></td><td>1,47–2,29</td></tr><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS2jamsibukTT1000jiwa_4_2292772.png" /></td><td>2,29–2,77</td></tr><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS2jamsibukTT1000jiwa_4_2774273.png" /></td><td>2,77–4,27</td></tr><tr><td style="text-align: center;"><img src="legend/SkorE2SFCAS2jamsibukTT1000jiwa_4_4274.png" /></td><td>> 4,27</td></tr></table>', layer: layer_SkorE2SFCAS2jamsibukTT1000jiwa_4},
+            {label: 'Perubahan skor E2SFCA S0→S2 (%)<br /><table><tr><td style="text-align: center;"><img src="legend/PerubahanskorE2SFCAS0S2_3_turun400.png" /></td><td>turun > 40%</td></tr><tr><td style="text-align: center;"><img src="legend/PerubahanskorE2SFCAS0S2_3_turun15401.png" /></td><td>turun 15–40%</td></tr><tr><td style="text-align: center;"><img src="legend/PerubahanskorE2SFCAS0S2_3_turun5152.png" /></td><td>turun 5–15%</td></tr><tr><td style="text-align: center;"><img src="legend/PerubahanskorE2SFCAS0S2_3_relatiftetap53.png" /></td><td>relatif tetap (±5%)</td></tr><tr><td style="text-align: center;"><img src="legend/PerubahanskorE2SFCAS0S2_3_naik54.png" /></td><td>naik > 5%</td></tr></table>', layer: layer_PerubahanskorE2SFCAS0S2_3},
+            {label: "Kelas prioritas (raster 100 m)", layer: layer_Kelasprioritasraster100m_2},
+            {label: "Peta dasar Esri Jalan", layer: layer_PetadasarEsriJalan_1, radioGroup: 'bm' },
+            {label: "Peta dasar Esri Light Gray", layer: layer_PetadasarEsriLightGray_0, radioGroup: 'bm' },]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        L.ImageOverlay.include({
+            getBounds: function () {
+                return this._bounds;
+            }
+        });
+        </script>        
+        <script src="./custom_code/custom.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script src="fp/data.js"></script>
+<script src="fp/app.js"></script>
+</body>
+</html>
