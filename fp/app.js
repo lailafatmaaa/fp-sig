@@ -83,7 +83,7 @@
     '<label class="fp-tg"><span>Batas kapanewon</span><span class="fp-sw"><input type="checkbox" id="tg-kap" checked><span></span></span></label>' +
     '<label class="fp-tg"><span>Kelas prioritas raster 100 m<small>hanya sel berbangunan</small></span><span class="fp-sw"><input type="checkbox" id="tg-ras"><span></span></span></label>' +
     '<div class="fp-tg"><span>Transparansi tema</span><input type="range" class="fp-range" id="op" min="20" max="100" value="80" style="width:130px"></div>' +
-    '<div class="fp-h" style="margin-top:8px">Peta dasar</div><div class="fp-seg" id="bm"><button data-b="esri" class="on">Abu-abu</button><button data-b="osm">Jalan</button><button data-b="none">Tanpa</button></div></div>';
+    '<div class="fp-h" style="margin-top:8px">Peta dasar</div><div class="fp-seg" id="bm"><button data-b="esri" class="on" title="Esri World Light Gray">Esri</button><button data-b="osm" title="OpenStreetMap">OSM</button><button data-b="none" title="Tanpa peta dasar">Polos</button></div></div>';
   var box = document.getElementById("fp-themes");
   TEMA.forEach(function (t) {
     var el = document.createElement("div");
