@@ -79,7 +79,7 @@
     '<div class="fp-kpi hot"><b>' + fmt(K.prior_jiwa / 1000, 1) + ' rb</b><span>jiwa di 5 kalurahan prioritas tinggi</span></div></div>' +
     '<div class="fp-h">Tampilkan tema</div><div id="fp-themes"></div>' +
     '<div class="fp-h">Layer pendukung</div><div class="fp-card">' +
-    '<label class="fp-tg"><span>RSU ber-IGD<small>41 RS: merah di Sleman, biru di buffer 5 km</small></span><span class="fp-sw"><input type="checkbox" id="tg-rs" checked><span></span></span></label>' +
+    '<label class="fp-tg"><span>RSU ber-IGD<small>41 RS: biru tua di Sleman, abu-abu di buffer 5 km</small></span><span class="fp-sw"><input type="checkbox" id="tg-rs" checked><span></span></span></label>' +
     '<label class="fp-tg"><span>Batas kapanewon</span><span class="fp-sw"><input type="checkbox" id="tg-kap" checked><span></span></span></label>' +
     '<label class="fp-tg"><span>Kelas prioritas raster 100 m<small>hanya sel berbangunan</small></span><span class="fp-sw"><input type="checkbox" id="tg-ras"><span></span></span></label>' +
     '<div class="fp-tg"><span>Transparansi tema</span><input type="range" class="fp-range" id="op" min="20" max="100" value="80" style="width:130px"></div>' +
@@ -116,7 +116,10 @@
   }
   document.getElementById("op").oninput = aturOpasitas;
   function tg(id, lyr) {
-    document.getElementById(id).onchange = function (e) { if (!lyr) return; e.target.checked ? map.addLayer(lyr) : map.removeLayer(lyr); };
+    document.getElementById(id).onchange = function (e) {
+      if (!lyr) return; e.target.checked ? map.addLayer(lyr) : map.removeLayer(lyr);
+      if (lyr === LY.rs) legendaPeta();
+    };
   }
   tg("tg-rs", LY.rs); tg("tg-kap", LY.kap); tg("tg-ras", LY.raster);
   if (LY.raster) { LY.raster.setOpacity(0.85); }
@@ -129,17 +132,24 @@
     };
   });
 
+  // simbol RSU di legenda (hanya bila layer RSU tampil)
+  function legRS() {
+    if (!LY.rs || !map.hasLayer(LY.rs)) return "";
+    return '<div class="sep"></div>' +
+      '<div class="row rs"><span class="fp-rs in"><i></i></span>RSU di Sleman</div>' +
+      '<div class="row rs"><span class="fp-rs buf"><i></i></span>RSU buffer 5 km</div>';
+  }
   function legendaPeta() {
     if (modeJam) {
       leg.innerHTML = '<div class="tt">Waktu ke RS terdekat<br>pukul ' + jamStr(jam) + '</div>' + TEMA[1].k.map(function (k, i) {
         return '<div class="row"><i style="background:' + YL[i] + '"></i>' + k[2] + (i === 0 ? " menit" : "") + "</div>";
-      }).join("");
+      }).join("") + legRS();
       return;
     }
     var t = TEMA.find(function (x) { return x.key === temaAktif; });
     leg.innerHTML = '<div class="tt">' + t.t + "</div>" + t.k.map(function (k, i) {
       return '<div class="row"><i style="background:' + t.c[i] + '"></i>' + k[2] + "</div>";
-    }).join("");
+    }).join("") + legRS();
   }
 
   // ------------------------------------------------------------ interaksi poligon (hover, klik)
@@ -377,8 +387,23 @@
     setTimeout(function () { map.invalidateSize(); }, 260);
   };
 
+  // RS: ganti kotak merah/biru qgis2web dengan ikon palang (tidak bentrok dengan warna kelas tema);
+  // di layar sempit ikon dikecilkan agar tidak menutupi Sleman selatan
+  if (LY.rs) {
+    var dataRS = LY.rs.toGeoJSON(), ukRS = window.innerWidth <= 800 ? 11 : 16;
+    LY.rs.clearLayers();
+    LY.rs.options.pointToLayer = function (f, ll) {
+      return L.marker(ll, {
+        pane: "pane_RSUberIGD41_10", keyboard: false,
+        icon: L.divIcon({ className: "fp-rs " + (f.properties.wilayah === "Sleman" ? "in" : "buf"), html: "<i></i>",
+                          iconSize: [ukRS, ukRS], iconAnchor: [ukRS / 2, ukRS / 2] })
+      });
+    };
+    LY.rs.addData(dataRS);
+  }
   // RS: tooltip nama
   if (LY.rs) LY.rs.eachLayer(function (m) {
+    if (m.unbindPopup) m.unbindPopup();
     var p = m.feature.properties;
     m.bindTooltip("<b>" + p.rumah_sakit + "</b><br>" + fmt(p.total_tt, 0) + " tempat tidur", { className: "fp-tip", direction: "top", offset: [0, -6] });
   });

@@ -126,3 +126,16 @@ h1, h2, h3, h4, .hero p.lead, .intro, .sub { text-wrap: balance; }
 .hero h1 { text-shadow: 0 2px 16px rgba(15, 50, 56, .45); }
 .stat span { display: block; margin: 6px auto 0; line-height: 1.35; }
 .langkah p { max-width: 230px; margin-left: auto; margin-right: auto; }
+.nowrap { white-space: nowrap; }
+
+/* keterbacaan: teks kecil dibesarkan satu tingkat & kontras dinaikkan */
+:root { --muted: #56706e; }
+.stat span { font-size: 14.5px; font-weight: 500; color: #fff; text-shadow: 0 1px 6px rgba(15, 50, 56, .35); }
+.ket { font-size: 14px; }
+.bar, .dv { font-size: 13.5px; }
+.bar { grid-template-columns: 100px 1fr 64px; }
+.dv { grid-template-columns: 128px 1fr 58px; }
+.big small { font-size: 14px; }
+.langkah p { font-size: 15px; max-width: 250px; }
+.spark .sb { font-size: 10.5px; }
+footer { font-size: 14px; }
